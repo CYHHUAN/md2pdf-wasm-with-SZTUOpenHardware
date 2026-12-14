@@ -5,6 +5,8 @@ import {
   gradeSectionName,
   guidanceSectionName,
   midtermSectionName,
+  normalizeTaskbookOrigin,
+  parseTaskbookSource,
   practiceReportSectionName,
   proposalSectionName,
   reviewSectionName,
@@ -223,20 +225,7 @@ export function extractTaskbookInfo(meta) {
     if (s === "毕业论文" || s === "thesis") return "毕业论文";
     return "";
   };
-  const normSource = (v) => {
-    const s = String(v || "").replace(/\s+/g, "");
-    const map = {
-      "国家级": "国家级",
-      "省部级": "省部级",
-      "其他": "其他",
-      "科研项目其他": "其他",
-      "实践项目": "实践项目",
-      "教师自拟": "教师自拟",
-      "学生自拟": "学生自拟",
-      "师生共拟": "师生共拟",
-    };
-    return map[s] || "";
-  };
+  const parsedSource = parseTaskbookSource(metaStr(meta, "topic-source", "source"));
   const parseOpDate = (v) => {
     const m = String(v || "").trim().match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?$/);
     if (!m) return ["", "", ""];
@@ -255,9 +244,10 @@ export function extractTaskbookInfo(meta) {
     author: metaStr(meta, "author", "student", "name"),
     supervisor: supName,
     "topic-nature": normNature(metaStr(meta, "topic-nature", "nature")),
-    "topic-source": normSource(metaStr(meta, "topic-source", "source")),
-    "research-other": metaStr(meta, "research-other", "source-other"),
-    "project-id": metaStr(meta, "project-id", "project_id"),
+    "topic-source": parsedSource.source,
+    "topic-vertical-level": parsedSource.verticalLevel,
+    "topic-source-detail": metaStr(meta, "topic-source-detail", "topic_source_detail"),
+    "topic-origin": normalizeTaskbookOrigin(metaStr(meta, "topic-origin", "topic_origin", "topic-method")),
     "supervisor-sign": metaStr(meta, "supervisor-sign", "supervisor_sign"),
     "college-opinion": metaStr(meta, "college-opinion", "college_opinion"),
     "college-sign": metaStr(meta, "college-sign", "college_sign"),

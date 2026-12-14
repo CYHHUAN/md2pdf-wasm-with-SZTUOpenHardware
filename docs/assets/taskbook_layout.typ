@@ -282,6 +282,9 @@
     #show link: set text(fill: black)
     #let nature = tb-info.at("topic-nature", default: "")
     #let source = tb-info.at("topic-source", default: "")
+    #let vlevel = tb-info.at("topic-vertical-level", default: "")
+    #let sdetail = str(tb-info.at("topic-source-detail", default: ""))
+    #let origin = tb-info.at("topic-origin", default: "")
 
     #let row0 = block(breakable: false, width: 100%)[
       #set par(first-line-indent: 0pt)
@@ -353,32 +356,21 @@
       ]
     }
 
-    #let r4-text(y, dx, body) = place(
-      top + left,
-      dx: dx,
-      dy: y,
-      {
-        set text(top-edge: "baseline", bottom-edge: "baseline")
-        set par(leading: 0pt, spacing: 0pt, first-line-indent: 0pt, justify: false)
-        body
-      },
-    )
-    #let r4-uline-val(val, y, dx, width, size: 字号.五号, min-size: 8pt, align-mode: left) = {
-      let s = str(val)
-      if s != "" {
-        place(
-          top + left,
-          dx: dx,
-          dy: y,
-          box(width: width)[
+    #let row4 = block(breakable: false, width: 100%)[
+      #let chk(on) = [#tb-checkbox(on)#h(0.18em)]
+      #let r4-uline(val, w) = box(width: w, height: 0pt)[
+        #place(top + left, dy: 2.0pt, line(length: w, stroke: 0.5pt + black))
+        #let s = str(val)
+        #if s != "" {
+          place(top + left, dy: 0pt, box(width: w)[
             #set text(top-edge: "baseline", bottom-edge: "baseline")
             #set par(leading: 0pt, spacing: 0pt, first-line-indent: 0pt, justify: false)
-            #align(align-mode)[
+            #align(center)[
               #context {
-                let max-w = width - 2pt
-                let chosen = size
-                let cur = size
-                while cur >= min-size {
+                let max-w = w - 3pt
+                let chosen = 字号.小四
+                let cur = 字号.小四
+                while cur >= 8.5pt {
                   let m = measure(text(font: tb-fonts.宋体, size: cur)[#s])
                   if m.width <= max-w {
                     chosen = cur
@@ -387,77 +379,71 @@
                   cur = cur - 0.5pt
                   chosen = cur
                 }
-                if chosen < min-size { chosen = min-size }
+                if chosen < 8.5pt { chosen = 8.5pt }
                 text(font: tb-fonts.宋体, size: chosen)[#s]
               }
             ]
-          ],
-        )
-      }
-    }
-
-    #let row4 = block(breakable: false, width: 100%, height: 128.30pt)[
-      #let y0 = 10.20pt
-      #let y1 = 28.20pt
-      #let y2 = 42.36pt
-      #let y3 = 56.04pt
-      #let y4 = 69.72pt
-      #let y5 = 83.16pt
-      #let y6 = 96.86pt
-      #let y7 = 110.54pt
-      #let y8 = 125.90pt
-
-      #r4-text(y0, 0pt)[#text(font: tb-fonts.黑体, size: 字号.小四)[四、选题信息：]]
-
-      #{
-        set text(font: tb-fonts.宋体, size: 字号.五号)
-        r4-text(y1, 0pt)[选题性质：毕业设计#tb-checkbox(nature == "毕业设计")]
-        r4-text(y1, 126.3pt)[毕业论文#tb-checkbox(nature == "毕业论文")]
-
-        r4-text(y2, 0pt)[选题来源：]
-        r4-text(y2, 52.8pt)[1.]
-        r4-text(y2, 65.8pt)[科研项目]
-        r4-text(y2, 123.7pt)[国家级#tb-checkbox(source == "国家级")]
-        r4-text(y2, 181.3pt)[省部级#tb-checkbox(source == "省部级")]
-        r4-text(y2, 244.2pt)[其他：]
-        place(top + left, dx: 275.9pt, dy: y2 + 1.92pt, line(length: 78.5pt, stroke: 0.5pt + black))
-        r4-uline-val(tb-info.at("research-other", default: ""), y2, 276.9pt, 77.5pt, size: 字号.五号, min-size: 8pt, align-mode: left)
-
-        r4-text(y3, 65.8pt)[项目编号：]
-        place(top + left, dx: 118.4pt, dy: y3 + 1.92pt, line(length: 236.0pt, stroke: 0.5pt + black))
-        r4-uline-val(tb-info.at("project-id", default: ""), y3, 119.4pt, 235.0pt, size: 字号.五号, min-size: 8pt, align-mode: left)
-
-        r4-text(y4, 52.8pt)[2.]
-        r4-text(y4, 65.8pt)[实践项目#tb-checkbox(source == "实践项目")]
-
-        r4-text(y5, 52.8pt)[3.]
-        r4-text(y5, 65.8pt)[自拟题目]
-
-        r4-text(y6, 65.8pt)[教师自拟#tb-checkbox(source == "教师自拟")]
-        r4-text(y7, 65.8pt)[学生自拟#tb-checkbox(source == "学生自拟")]
-        r4-text(y8, 65.8pt)[师生共拟#tb-checkbox(source == "师生共拟")]
-      }
-
-      #place(top + right, dx: -85.04pt, dy: y8)[
-        #set text(top-edge: "baseline", bottom-edge: "baseline")
-        #set par(leading: 0pt, spacing: 0pt, first-line-indent: 0pt, justify: false)
-        #text(font: tb-fonts.黑体, size: 字号.小四)[指导教师签名：]
-      ]
-      #place(top + right, dy: y8 + 2.40pt, line(length: 85.04pt, stroke: 0.5pt + black))
-      #{
-        let sign = str(tb-info.at("supervisor-sign", default: ""))
-        if sign != "" {
-          place(
-            top + right,
-            dy: y8,
-            box(width: 85.04pt)[
-              #set text(top-edge: "baseline", bottom-edge: "baseline")
-              #set par(leading: 0pt, spacing: 0pt, first-line-indent: 0pt, justify: false)
-              #align(center)[#text(font: tb-fonts.宋体, size: 字号.小四)[#sign]]
-            ],
-          )
+          ])
         }
+      ]
+      #let r4-line(indent: 0pt, body) = block(above: 0pt, below: 0pt, width: 100%, height: 19pt)[
+        #place(top + left, dx: indent, dy: 13.5pt)[
+          #set text(top-edge: "baseline", bottom-edge: "baseline")
+          #set par(leading: 0pt, spacing: 0pt, first-line-indent: 0pt, justify: false)
+          #body
+        ]
+      ]
+
+      #par(first-line-indent: 0pt, leading: 3.6pt, spacing: 0pt, justify: false)[
+        #text(font: tb-fonts.黑体, size: 字号.小四)[四、选题信息：]
+      ]
+      #v(4pt)
+      #{
+        set text(font: tb-fonts.宋体, size: 字号.小四)
+        set par(spacing: 0pt)
+
+        r4-line[1、选题性质（单选）：]
+        block(above: 0pt, below: 0pt, height: 5pt)[]
+        r4-line(indent: 1em)[#chk(nature == "毕业设计")毕业设计#h(3em)#chk(nature == "毕业论文")毕业论文]
+
+        block(above: 0pt, below: 0pt, height: 5pt)[]
+        r4-line[2、选题来源（单选，选一项主要来源）：]
+        block(above: 0pt, below: 0pt, height: 5pt)[]
+        r4-line(indent: 1em)[#chk(source == "纵向科研项目")纵向科研项目：#h(4pt)#chk(source == "纵向科研项目" and vlevel == "国家级")国家级#h(10pt)#chk(source == "纵向科研项目" and vlevel == "省部级")省部级#h(10pt)#chk(source == "纵向科研项目" and vlevel == "其他级别")其他级别#r4-uline(if source == "纵向科研项目" and vlevel == "其他级别" { sdetail } else { "" }, 68pt)级]
+        r4-line(indent: 1em)[#chk(source == "横向科研项目")横向科研项目：合作单位#h(3pt)#r4-uline(if source == "横向科研项目" { sdetail } else { "" }, 215pt)]
+        r4-line(indent: 1em)[#chk(source == "企业/行业真实项目（非合同项目）")企业/行业真实项目（非合同项目）：企业/行业#h(3pt)#r4-uline(if source == "企业/行业真实项目（非合同项目）" { sdetail } else { "" }, 105pt)]
+        r4-line(indent: 1em)[#chk(source == "学生创新训练 / 学科竞赛 / 实习实践")学生创新训练 / 学科竞赛 / 实习实践]
+        r4-line(indent: 1em)[#chk(source == "其他")其他：#r4-uline(if source == "其他" { sdetail } else { "" }, 195pt)]
+
+        block(above: 0pt, below: 0pt, height: 5pt)[]
+        r4-line[3、题目拟定方式（单选）：]
+        block(above: 0pt, below: 0pt, height: 5pt)[]
+        r4-line(indent: 1em)[#chk(origin == "教师自拟")教师自拟#h(2.5em)#chk(origin == "学生自拟")学生自拟#h(2.5em)#chk(origin == "师生共拟")师生共拟]
       }
+      #v(10pt)
+      #set par(first-line-indent: 0pt, justify: false)
+      #block(width: 100%, height: 16pt)[
+        #place(top + right, dx: -85.04pt, dy: 12pt)[
+          #set text(top-edge: "baseline", bottom-edge: "baseline")
+          #set par(leading: 0pt, spacing: 0pt, first-line-indent: 0pt, justify: false)
+          #text(font: tb-fonts.黑体, size: 字号.小四)[指导教师签名：]
+        ]
+        #place(top + right, dy: 14.40pt, line(length: 85.04pt, stroke: 0.5pt + black))
+        #{
+          let sign = str(tb-info.at("supervisor-sign", default: ""))
+          if sign != "" {
+            place(
+              top + right,
+              dy: 12pt,
+              box(width: 85.04pt)[
+                #set text(top-edge: "baseline", bottom-edge: "baseline")
+                #set par(leading: 0pt, spacing: 0pt, first-line-indent: 0pt, justify: false)
+                #align(center)[#text(font: tb-fonts.宋体, size: 字号.小四)[#sign]]
+              ],
+            )
+          }
+        }
+      ]
     ]
 
     #let op-text = tb-info.at("college-opinion", default: "")

@@ -47,6 +47,47 @@ export function taskbookSectionName(s) {
   return "other";
 }
 
+const TASKBOOK_SOURCE_MAP = {
+  "纵向科研项目": { source: "纵向科研项目", verticalLevel: "" },
+  "国家级": { source: "纵向科研项目", verticalLevel: "国家级" },
+  "纵向科研项目-国家级": { source: "纵向科研项目", verticalLevel: "国家级" },
+  "纵向科研项目(国家级)": { source: "纵向科研项目", verticalLevel: "国家级" },
+  "省部级": { source: "纵向科研项目", verticalLevel: "省部级" },
+  "纵向科研项目-省部级": { source: "纵向科研项目", verticalLevel: "省部级" },
+  "纵向科研项目(省部级)": { source: "纵向科研项目", verticalLevel: "省部级" },
+  "纵向其他级别": { source: "纵向科研项目", verticalLevel: "其他级别" },
+  "其他级别": { source: "纵向科研项目", verticalLevel: "其他级别" },
+  "纵向科研项目-其他级别": { source: "纵向科研项目", verticalLevel: "其他级别" },
+  "纵向科研项目(其他级别)": { source: "纵向科研项目", verticalLevel: "其他级别" },
+  "横向科研项目": { source: "横向科研项目", verticalLevel: "" },
+  "企业/行业真实项目": { source: "企业/行业真实项目（非合同项目）", verticalLevel: "" },
+  "企业/行业真实项目(非合同项目)": { source: "企业/行业真实项目（非合同项目）", verticalLevel: "" },
+  "企业真实项目": { source: "企业/行业真实项目（非合同项目）", verticalLevel: "" },
+  "行业真实项目": { source: "企业/行业真实项目（非合同项目）", verticalLevel: "" },
+  "学生创新训练/学科竞赛/实习实践": { source: "学生创新训练 / 学科竞赛 / 实习实践", verticalLevel: "" },
+  "学生创新训练": { source: "学生创新训练 / 学科竞赛 / 实习实践", verticalLevel: "" },
+  "学科竞赛": { source: "学生创新训练 / 学科竞赛 / 实习实践", verticalLevel: "" },
+  "实习实践": { source: "学生创新训练 / 学科竞赛 / 实习实践", verticalLevel: "" },
+  "其他": { source: "其他", verticalLevel: "" },
+};
+
+/** Parse taskbook topic-source per 1210 template into canonical source and vertical sublevel. */
+export function parseTaskbookSource(v) {
+  const s = String(v || "")
+    .replace(/\s+/g, "")
+    .replace(/（/g, "(")
+    .replace(/）/g, ")")
+    .replace(/／/g, "/");
+  return TASKBOOK_SOURCE_MAP[s] || { source: "", verticalLevel: "" };
+}
+
+/** Normalize taskbook topic-origin (题目拟定方式). */
+export function normalizeTaskbookOrigin(v) {
+  const s = String(v || "").replace(/\s+/g, "");
+  if (["教师自拟", "学生自拟", "师生共拟"].includes(s)) return s;
+  return "";
+}
+
 export function proposalSectionName(s) {
   const key = String(s || "")
     .replace(/[\s：:（）()、，,]/g, "")
@@ -245,11 +286,30 @@ function examineTaskbook(source) {
   }
 
   const tsrc = ["topic-source", "source"].map((k) => yamlMeta[k]).find(Boolean) || "";
-  const validSources = ["国家级", "省部级", "其他", "科研项目其他", "实践项目", "教师自拟", "学生自拟", "师生共拟"];
   if (!tsrc) {
-    issue("TB-TOPIC", null, "未填写选题来源（topic-source：国家级 / 省部级 / 其他 / 实践项目 / 教师自拟 / 学生自拟 / 师生共拟）。");
-  } else if (!validSources.includes(tsrc)) {
-    issue("TB-TOPIC", null, `未能识别选题来源「${tsrc}」，请核对可选来源名称。`);
+    issue(
+      "TB-TOPIC",
+      null,
+      "未填写选题来源（topic-source：纵向科研项目 / 国家级 / 省部级 / 纵向其他级别 / 横向科研项目 / 企业/行业真实项目 / 学生创新训练 / 学科竞赛 / 实习实践 / 其他），第四栏第 2 项将保持未勾选。",
+    );
+  } else if (!parseTaskbookSource(tsrc).source) {
+    issue(
+      "TB-TOPIC",
+      null,
+      `未能识别选题来源「${tsrc}」，请按新版任务书模板填写（国家级 / 省部级 / 纵向其他级别 / 横向科研项目 / 企业/行业真实项目 / 学生创新训练 / 学科竞赛 / 实习实践 / 其他）；自拟/共拟请改填 topic-origin。`,
+    );
+  }
+
+  const origin = ["topic-origin", "topic_origin", "topic-method"].map((k) => yamlMeta[k]).find(Boolean) || "";
+  if (!origin) {
+    issue("TB-TOPIC", null, "未填写题目拟定方式（topic-origin：教师自拟 / 学生自拟 / 师生共拟），第四栏第 3 项将保持未勾选。");
+  } else if (!normalizeTaskbookOrigin(origin)) {
+    issue("TB-TOPIC", null, `未能识别题目拟定方式「${origin}」，请填写「教师自拟」「学生自拟」或「师生共拟」。`);
+  }
+
+  const legacyDetail = ["project-id", "project_id", "research-other", "source-other"].find((k) => yamlMeta[k]);
+  if (legacyDetail) {
+    issue("TB-TOPIC", null, `新版任务书已移除「${legacyDetail}」字段，请改用「topic-source-detail」填写补充说明。`);
   }
 
   const { tokens, masks } = buildMasksAndTokens(lines, start);

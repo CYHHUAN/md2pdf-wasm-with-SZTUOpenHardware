@@ -7,10 +7,10 @@ class: 电子2班
 student-id: "202300102047"
 author: 陈柏熹
 supervisor: 陈宇龙
-topic-nature: 毕业论文
-topic-source: 师生共拟
-research-other: ""
-project-id: ""
+topic-nature: 毕业设计
+topic-source: 学生创新训练 / 学科竞赛 / 实习实践
+topic-source-detail: ""
+topic-origin: 师生共拟
 ---
 
 # 基本内容与要求

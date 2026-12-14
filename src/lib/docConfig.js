@@ -283,7 +283,12 @@ function renderTaskbookCard(m) {
   if (!m) return "";
   const val = (v) => (v ? escapeHtml(v) : '<span class="muted">（未填）</span>');
   const nature = m["topic-nature"] || "未勾选";
-  const source = m["topic-source"] || "未勾选";
+  const sourceBase = m["topic-source"] || "未勾选";
+  const vlevel = m["topic-vertical-level"];
+  const detail = m["topic-source-detail"];
+  const sourceExtra = [vlevel, detail].filter(Boolean).map(escapeHtml).join("：");
+  const sourceText = `${escapeHtml(sourceBase)}${sourceExtra ? `（${sourceExtra}）` : ""}`;
+  const origin = m["topic-origin"] || "未勾选";
   return (
     '<div class="tb-meta-card"><div class="tb-meta-head">任务书封面与选题信息预览</div><div class="tb-meta-grid">' +
     `<div class="tb-meta-full"><strong>题目：</strong>${val(m["title-single"])}</div>` +
@@ -296,7 +301,8 @@ function renderTaskbookCard(m) {
     `<div><strong>学生姓名：</strong>${val(m.author)}</div>` +
     `<div><strong>指导教师：</strong>${val(m.supervisor)}</div>` +
     `<div><strong>选题性质：</strong>${escapeHtml(nature)}</div>` +
-    `<div><strong>选题来源：</strong>${escapeHtml(source)}${m["project-id"] ? `（编号 ${escapeHtml(m["project-id"])}）` : ""}</div>` +
+    `<div><strong>选题来源：</strong>${sourceText}</div>` +
+    `<div class="tb-meta-full"><strong>题目拟定方式：</strong>${escapeHtml(origin)}</div>` +
     "</div></div>"
   );
 }

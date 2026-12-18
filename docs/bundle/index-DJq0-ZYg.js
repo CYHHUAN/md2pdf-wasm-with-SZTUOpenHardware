@@ -355,12 +355,13 @@ ${_(E.zh)}
   ]`),D.has("en")&&Z.push(`  prp-abstract-en(keywords: ${$u(d.keywordsEn)})[
 ${_(E.en)}
   ]`),Z.push(`}
-`)),D.has("body")||D.has("reflection")||D.has("ref")||!!f||D.has("appendix")){const G=[];E.body.length&&G.push(_(E.body)),D.has("reflection")&&G.push(`#prp-reflection[
-${_(E.reflection)}
-]`),f?G.push("#prp-bibliography()"):D.has("ref")&&G.push(`#prp-manual-references[
+`)),D.has("body")||D.has("reflection")||D.has("ref")||!!f||D.has("appendix")){const G=[];E.body.length&&G.push(_(E.body)),f?G.push("#prp-bibliography()"):D.has("ref")&&G.push(`#prp-manual-references[
 ${_(E.ref)}
-]`),D.has("appendix")&&G.push(`#show: prp-appendix
-${_(E.appendix)}`),G.push('#metadata("body-end") <prp-body-end>'),Z.push(`#prp-mainmatter[
+]`),D.has("appendix")&&G.push(`#prp-appendix[
+${_(E.appendix)}
+]`),D.has("reflection")&&G.push(`#prp-reflection[
+${_(E.reflection)}
+]`),G.push('#metadata("body-end") <prp-body-end>'),Z.push(`#prp-mainmatter[
 ${G.join(`
 
 `)}

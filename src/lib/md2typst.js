@@ -3087,16 +3087,16 @@ export function buildPracticeReportTypstDocument({ source, reading, hasZhongsong
   if (hasMainChunks) {
     const mainParts = [];
     if (sections.body.length) mainParts.push(joinSec(sections.body));
-    if (present.has("reflection")) {
-      mainParts.push(`#prp-reflection[\n${joinSec(sections.reflection)}\n]`);
-    }
     if (bibAtt) {
       mainParts.push("#prp-bibliography()");
     } else if (present.has("ref")) {
       mainParts.push(`#prp-manual-references[\n${joinSec(sections.ref)}\n]`);
     }
     if (present.has("appendix")) {
-      mainParts.push(`#show: prp-appendix\n${joinSec(sections.appendix)}`);
+      mainParts.push(`#prp-appendix[\n${joinSec(sections.appendix)}\n]`);
+    }
+    if (present.has("reflection")) {
+      mainParts.push(`#prp-reflection[\n${joinSec(sections.reflection)}\n]`);
     }
     mainParts.push('#metadata("body-end") <prp-body-end>');
     parts.push(`#prp-mainmatter[\n${mainParts.join("\n\n")}\n]\n`);

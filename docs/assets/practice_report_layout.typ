@@ -437,6 +437,8 @@
 }
 
 #let prp-reflection(body) = {
+  prp-in-appendix.update(false)
+  set heading(numbering: none)
   heading(level: 1, numbering: none, outlined: true)[心得体会]
   set text(font: prp-fonts.宋体, size: 字号.小四)
   set par(justify: true, leading: 0.95em, spacing: 0.95em, first-line-indent: (amount: 2em, all: true))
@@ -465,6 +467,7 @@
     if a.len() == 1 { "附录" + str(a.first()) } else { "附录" + a.map(str).join(".") }
   })
   body
+  prp-in-appendix.update(false)
 }
 
 #let prp-eval-page(comment-body: none) = {

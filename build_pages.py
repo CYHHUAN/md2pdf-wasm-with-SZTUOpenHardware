@@ -32,6 +32,13 @@ MUTABLE_ASSETS = (
     "defense_layout.typ",
     "grade_layout.typ",
     "practice_report_layout.typ",
+    "poster_layout.typ",
+    "poster-bg.svg",
+    "sztu-logo-white.svg",
+    "poster-series-mingshi.svg",
+    "poster-avatar-placeholder.svg",
+    "poster-qr-official.svg",
+    "poster-qr-admissions.svg",
     "rules.json",
     "examples/thesis.md",
     "examples/taskbook.md",
@@ -43,6 +50,7 @@ MUTABLE_ASSETS = (
     "examples/defense.md",
     "examples/grade.md",
     "examples/practice_report.md",
+    "examples/lecture_poster.md",
 )
 
 

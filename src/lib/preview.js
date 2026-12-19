@@ -1,5 +1,5 @@
 import MarkdownIt from "markdown-it";
-import { defenseSectionName } from "./checks.js";
+import { defenseSectionName, lecturePosterSectionName } from "./checks.js";
 import {
   extractDocumentFigures,
   figureUriKey,
@@ -11,6 +11,7 @@ import {
   extractDefenseInfo,
   extractGradeInfo,
   extractGuidanceInfo,
+  extractLecturePosterInfo,
   extractMidtermInfo,
   extractPracticeReportInfo,
   extractProposalInfo,
@@ -243,7 +244,197 @@ function normalizeDefensePreviewTokens(md, tokens) {
   return outTokens;
 }
 
-export function renderPreview(source, docType = "thesis", attachmentsMap = null) {
+function lookupAttachmentDataUrl(attachmentsMap, rawName) {
+  if (!rawName || !attachmentsMap) return null;
+  const key = figureUriKey(rawName);
+  if (attachmentsMap instanceof Map) {
+    const hit = attachmentsMap.get(key);
+    if (hit?.dataUrl) return hit.dataUrl;
+    for (const [, f] of attachmentsMap.entries()) {
+      if (figureUriKey(f?.name || "") === key && f?.dataUrl) return f.dataUrl;
+    }
+  }
+  return null;
+}
+
+function renderLecturePosterPreview(meta, body, attachmentsMap, extraAssets) {
+  const { info } = extractLecturePosterInfo(meta);
+  const assets = extraAssets || {};
+  const md = new MarkdownIt("commonmark", { html: false }).enable("table").enable("strikethrough");
+  const tokens = md.parse(body, {});
+
+  const bioTokens = [];
+  const absTokens = [];
+  let area = "abstract";
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type === "heading_open" && t.tag === "h1") {
+      const htext = (tokens[i + 1]?.content || "").trim();
+      const mapped = lecturePosterSectionName(htext);
+      if (mapped === "bio" || mapped === "abstract") area = mapped;
+      i += 2;
+      continue;
+    }
+    if (area === "bio") bioTokens.push(t);
+    else absTokens.push(t);
+  }
+
+  const bioHtml = md.renderer.render(bioTokens, md.options, {});
+  const absHtml = md.renderer.render(absTokens, md.options, {});
+
+  const resolveImg = (rawName, defaultSvgKey) => {
+    const cleaned = String(rawName || "").trim();
+    if (!cleaned) return defaultSvgKey ? { mode: "default", src: assets[defaultSvgKey] || "" } : { mode: "none", src: "" };
+    if (["none", "false", "null", "无"].includes(cleaned.toLowerCase())) return { mode: "none", src: "" };
+    const uploaded = lookupAttachmentDataUrl(attachmentsMap, cleaned);
+    if (uploaded) return { mode: "image", src: uploaded };
+    if (defaultSvgKey) return { mode: "default", src: assets[defaultSvgKey] || "" };
+    return { mode: "placeholder", src: assets["poster-avatar-placeholder.svg"] || "" };
+  };
+
+  const avatarRes = resolveImg(info.avatar, "");
+  const qr1Res = resolveImg(info["qr1-image"], "poster-qr-official.svg");
+  const qr2Res = resolveImg(info["qr2-image"], "poster-qr-admissions.svg");
+
+  const ptToCqw = (sz, fbPt) => {
+    const m = String(sz || "").match(/^(\d+(?:\.\d+)?)\s*(pt|mm)?$/i);
+    let pt = fbPt;
+    if (m) {
+      const n = parseFloat(m[1]);
+      if (Number.isFinite(n) && n > 0) pt = m[2]?.toLowerCase() === "mm" ? n * 2.83465 : n;
+    }
+    // A3 width = 297mm = 841.89pt => 1pt = 0.11878 cqw
+    return (pt * 0.11878).toFixed(3);
+  };
+
+  const bgImg = assets["poster-bg.svg"]
+    ? `<img class="pst-bg" src="${assets["poster-bg.svg"]}" alt="">`
+    : "";
+  const logoHtml = assets["sztu-logo-white.svg"]
+    ? `<img class="pst-logo" src="${assets["sztu-logo-white.svg"]}" alt="深圳技术大学">`
+    : "";
+  const seriesHtml =
+    info.series === "名师进中学" && assets["poster-series-mingshi.svg"]
+      ? `<img class="pst-series-svg" src="${assets["poster-series-mingshi.svg"]}" alt="名师进中学">`
+      : info.series
+        ? `<div class="pst-series-txt">${escapeHtml(info.series)}</div>`
+        : "";
+
+  const avatarHtml =
+    avatarRes.mode !== "none" && avatarRes.src
+      ? `<div class="pst-avatar-wrap"><div class="pst-avatar-circle"><img src="${avatarRes.src}" alt="主讲人头像"></div>${
+          avatarRes.mode === "placeholder"
+            ? `<div class="pst-avatar-hint">待上传：${escapeHtml(info.avatar)}</div>`
+            : ""
+        }</div>`
+      : "";
+
+  const contactLines = [];
+  if (info["contact-phone"]) contactLines.push(`咨询热线：${escapeHtml(info["contact-phone"])}`);
+  if (info["contact-email"]) contactLines.push(`咨询邮箱：${escapeHtml(info["contact-email"])}`);
+  if (info["contact-web"]) contactLines.push(`学校网址：${escapeHtml(info["contact-web"])}`);
+  if (info["contact-address"]) contactLines.push(`学校地址：${escapeHtml(info["contact-address"])}`);
+
+  const footerItems = [];
+  if (info["show-footer"]) {
+    if (qr1Res.src) {
+      footerItems.push(
+        `<div class="pst-qr-col"><div class="pst-qr-box"><img src="${qr1Res.src}" alt=""></div>${
+          info["qr1-label"] ? `<div class="pst-qr-lbl">${escapeHtml(info["qr1-label"])}</div>` : ""
+        }</div>`
+      );
+    }
+    if (qr2Res.src) {
+      footerItems.push(
+        `<div class="pst-qr-col"><div class="pst-qr-box"><img src="${qr2Res.src}" alt=""></div>${
+          info["qr2-label"] ? `<div class="pst-qr-lbl">${escapeHtml(info["qr2-label"])}</div>` : ""
+        }</div>`
+      );
+    }
+    if (contactLines.length) {
+      footerItems.push(
+        `<div class="pst-contact"><div>联系我们：</div>${contactLines.map((l) => `<div>${l}</div>`).join("")}</div>`
+      );
+    }
+  }
+
+  const posterCss = `
+    .pst-stage{width:100%;display:flex;justify-content:center;padding:8px 0 18px}
+    .pst-sheet{position:relative;width:min(100%,660px);aspect-ratio:297/420;border-radius:10px;overflow:hidden;box-shadow:0 16px 42px rgba(3,8,48,.34);background:#15128a;container-type:inline-size;font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;color:#f0f5ff}
+    .pst-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none}
+    .pst-logo{position:absolute;top:2.26%;left:3.2%;width:32.3%;height:auto;z-index:2}
+    .pst-series-svg{position:absolute;top:2.62%;right:3.36%;width:31.0%;height:auto;z-index:2}
+    .pst-series-txt{position:absolute;top:4.2%;right:4.6%;font-size:4.5cqw;font-weight:800;color:#2eeae8;letter-spacing:.04em;z-index:2}
+    .pst-inner{position:relative;z-index:2;padding:14.05% 6.73% ${info["show-footer"] ? "10.0%" : "4.5%"} 7.4%;box-sizing:border-box;height:100%;display:flex;flex-direction:column}
+    .pst-title-label{font-size:3.2cqw;font-weight:700;color:#b8d4ff;line-height:1.25;margin-bottom:1.1cqw}
+    .pst-title{font-size:${ptToCqw(info["title-size"], 38)}cqw;font-weight:800;color:#fff;line-height:1.24;margin-bottom:5.8cqw;word-break:break-word}
+    .pst-cols{display:grid;grid-template-columns:37.0% 1fr;column-gap:5.7%;align-items:start}
+    .pst-date{font-size:3.08cqw;font-weight:700;color:#e9f4ff;line-height:1.2;margin-bottom:.8cqw}
+    .pst-meta-ln{font-size:2.05cqw;color:#dce8ff;line-height:1.4;margin-bottom:.4cqw}
+    .pst-avatar-wrap{margin:3.8cqw 0 0 3.3cqw}
+    .pst-avatar-circle{width:18.8cqw;height:18.8cqw;border-radius:50%;overflow:hidden;border:1.5px solid rgba(156,214,255,.5);background:#162080}
+    .pst-avatar-circle img{width:100%;height:100%;object-fit:cover;display:block}
+    .pst-avatar-hint{margin-top:.6cqw;font-size:1.35cqw;color:#ffd08a}
+    .pst-hr{height:1px;background:rgba(140,168,235,.68);margin:3.2cqw 0 1.6cqw;border:0}
+    .pst-hr.tight{margin:1.6cqw 0 1.8cqw}
+    .pst-spk-lbl{font-size:1.9cqw;color:#dce8ff;margin-bottom:.7cqw}
+    .pst-spk-name{font-size:3.08cqw;font-weight:800;color:#fff;line-height:1.22;margin-bottom:.6cqw}
+    .pst-spk-title{font-size:1.48cqw;color:#cddcf8;line-height:1.42}
+    .pst-bio{font-size:${ptToCqw(info["bio-size"], 13.5)}cqw;color:#c2d4f8;line-height:1.62;text-align:justify}
+    .pst-bio p,.pst-abs p{margin:0 0 1.15em}
+    .pst-bio p:last-child,.pst-abs p:last-child{margin-bottom:0}
+    .pst-abs-head{font-size:2.96cqw;font-weight:800;color:#fff;line-height:1.22;margin-bottom:2.1cqw}
+    .pst-abs{font-size:${ptToCqw(info["abstract-size"], 17)}cqw;color:#eef4ff;line-height:1.68;text-align:justify}
+    .pst-footer{position:absolute;right:3.7%;bottom:2.26%;z-index:3;display:flex;align-items:flex-end;gap:1.25cqw}
+    .pst-qr-col{width:8.25cqw;display:flex;flex-direction:column;align-items:center}
+    .pst-qr-box{width:8.25cqw;height:8.25cqw;background:#fff;padding:.24cqw;border-radius:.35cqw;box-sizing:border-box}
+    .pst-qr-box img{width:100%;height:100%;object-fit:contain;display:block}
+    .pst-qr-lbl{margin-top:.5cqw;font-size:.97cqw;color:#e6efff;text-align:center;white-space:nowrap}
+    .pst-contact{font-size:.95cqw;line-height:1.5;color:#e6efff;white-space:nowrap;padding-bottom:1.45cqw}
+  `;
+
+  const html =
+    `<style>${posterCss}</style>` +
+    `<div class="pst-stage"><div class="pst-sheet">` +
+    bgImg +
+    logoHtml +
+    seriesHtml +
+    `<div class="pst-inner">` +
+    (info["title-label"] ? `<div class="pst-title-label">${escapeHtml(info["title-label"])}</div>` : "") +
+    `<div class="pst-title">${escapeHtml(info.title || "（请填写讲座主题）")}</div>` +
+    `<div class="pst-cols">` +
+    `<div class="pst-left">` +
+    (info.date ? `<div class="pst-date">${escapeHtml(info.date)}</div>` : "") +
+    (info.time ? `<div class="pst-meta-ln">${escapeHtml(info.time)}</div>` : "") +
+    (info.venue ? `<div class="pst-meta-ln">${escapeHtml(info.venue)}</div>` : "") +
+    avatarHtml +
+    `<hr class="pst-hr">` +
+    `<div class="pst-spk-lbl">${escapeHtml(info["speaker-label"])}</div>` +
+    `<div class="pst-spk-name">${escapeHtml(info.speaker || "（请填写主讲人）")}</div>` +
+    (info["speaker-title"] ? `<div class="pst-spk-title">${escapeHtml(info["speaker-title"])}</div>` : "") +
+    `<hr class="pst-hr tight">` +
+    `<div class="pst-bio">${bioHtml}</div>` +
+    `</div>` +
+    `<div class="pst-right">` +
+    `<div class="pst-abs-head">${escapeHtml(info["abstract-label"])}</div>` +
+    `<div class="pst-abs">${absHtml}</div>` +
+    `</div>` +
+    `</div></div>` +
+    (footerItems.length ? `<div class="pst-footer">${footerItems.join("")}</div>` : "") +
+    `</div></div>`;
+
+  return {
+    html,
+    title: info.title,
+    images: [],
+    taskbookMeta: null,
+    proposalMeta: null,
+    formMeta: null,
+    isPosterCanvas: true,
+  };
+}
+
+export function renderPreview(source, docType = "thesis", attachmentsMap = null, extraAssets = null) {
   let meta = {};
   let body = source;
   try {
@@ -253,6 +444,9 @@ export function renderPreview(source, docType = "thesis", attachmentsMap = null)
   } catch {
     // Allow live preview even while user is still typing YAML closing ---
     body = source;
+  }
+  if (docType === "lecture_poster") {
+    return renderLecturePosterPreview(meta, body, attachmentsMap, extraAssets);
   }
   const fullFigureMode = isFullFigureDocType(docType);
   let figSummary = null;

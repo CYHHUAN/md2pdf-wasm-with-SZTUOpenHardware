@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <radialGradient id="avBg" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#3a5de0"/>
+      <stop offset="62%" stop-color="#1e2a9c"/>
+      <stop offset="100%" stop-color="#10156b"/>
+    </radialGradient>
+    <linearGradient id="avSil" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c9e8ff"/>
+      <stop offset="100%" stop-color="#69b8f8"/>
+    </linearGradient>
+    <clipPath id="avClip">
+      <circle cx="120" cy="120" r="118"/>
+    </clipPath>
+  </defs>
+  <circle cx="120" cy="120" r="118" fill="url(#avBg)"/>
+  <g clip-path="url(#avClip)">
+    <circle cx="120" cy="92" r="38" fill="url(#avSil)" opacity="0.92"/>
+    <path d="M40,224 C42,168 78,144 120,144 C162,144 198,168 200,224 Z" fill="url(#avSil)" opacity="0.88"/>
+  </g>
+  <circle cx="120" cy="120" r="116" fill="none" stroke="#9cd6ff" stroke-width="3" stroke-opacity="0.45"/>
+</svg>

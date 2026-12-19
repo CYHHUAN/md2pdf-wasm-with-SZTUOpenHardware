@@ -119,6 +119,18 @@ export const DOC_CONFIG = {
     footer: "深圳技术大学实践课程报告模板 · 封面与批阅末页按官方模板排版 · 正文沿用本科毕业论文规范",
     placeholder: "---\ndoc-type: practice_report\ncourse-name: 工程项目实践\ncourse-code: SG00000\nproject-name: 实践项目名称\ninstructor: 指导教师\nstudent-name: 姓名\nstudent-id: \"2022000000\"\nclass-name: 班级名称\npractice-location: 实践地点\npractice-time: 2026.03.01-2026.06.20\nsubmit-date: 2026年6月25日\n---\n\n# 项目背景与任务目标\n\n请在此撰写正文内容...",
   },
+  lecture_poster: {
+    label: "讲座海报",
+    defaultName: "深圳技术大学讲座海报.md",
+    fallbackBase: "讲座海报",
+    rulesKey: "lecture_poster_rules",
+    checkTitle: "海报格式检查",
+    rulesTitle: "深圳技术大学讲座海报模板说明",
+    kicker: "深圳技术大学　/　讲座海报",
+    desc: "编辑左侧文稿并在附件中上传主讲人头像或自定义二维码，右侧等比实时预览，一键导出单页纵向 A3（297mm × 420mm）矢量 PDF。",
+    footer: "深圳技术大学讲座海报模板 · 全矢量深蓝紫版式 · 导出单页 A3 竖版 PDF",
+    placeholder: "---\ndoc-type: lecture_poster\nseries: 名师进中学\ntitle-label: 讲座主题：\ntitle: 讲座题目\ndate: 2026/11/17\ntime: 15:30—17:30\nvenue: 报告厅\nspeaker: 主讲人姓名\nspeaker-title: 主讲人单位与职称\navatar: speaker.jpg\nshow-footer: true\n---\n\n# 主讲人简介\n\n请在此填写主讲人简介...\n\n# 讲座摘要\n\n请在此填写讲座摘要...",
+  },
 };
 
 export const DOC_ORDER = [
@@ -135,6 +147,8 @@ export const DOC_ORDER = [
 
 export const REPORT_DOC_ORDER = ["practice_report"];
 
+export const POSTER_DOC_ORDER = ["lecture_poster"];
+
 export const DOC_OPTION_LABELS = {
   taskbook: "1 任务书",
   proposal: "2 开题报告",
@@ -146,6 +160,7 @@ export const DOC_OPTION_LABELS = {
   grade: "8 成绩考核表",
   thesis: "9 毕业论文（设计）",
   practice_report: "1 实践课程报告",
+  lecture_poster: "1 讲座海报",
 };
 
 export const DOC_TYPE_ALIASES = {
@@ -188,6 +203,12 @@ export const DOC_TYPE_ALIASES = {
   "实践报告": "practice_report",
   "课程报告": "practice_report",
   "项目报告": "practice_report",
+  lecture_poster: "lecture_poster",
+  "lecture-poster": "lecture_poster",
+  poster: "lecture_poster",
+  "讲座海报": "lecture_poster",
+  "活动海报": "lecture_poster",
+  "海报": "lecture_poster",
 };
 
 export function detectExplicitDocType(txt) {

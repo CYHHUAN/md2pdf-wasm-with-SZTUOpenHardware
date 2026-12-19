@@ -4,6 +4,7 @@ import {
   defenseSectionName,
   gradeSectionName,
   guidanceSectionName,
+  lecturePosterSectionName,
   midtermSectionName,
   normalizeTaskbookOrigin,
   parseTaskbookSource,
@@ -3112,6 +3113,216 @@ export function buildPracticeReportTypstDocument({ source, reading, hasZhongsong
     mainTyp: parts.join("\n"),
     usedAssets: ctx.usedAssets,
     bibAtt,
+    extraIssues: ctx.extraIssues,
+  };
+}
+
+function parsePosterSizePt(val, fallback) {
+  if (val === undefined || val === null || val === "") return fallback;
+  const s = String(val).trim().toLowerCase();
+  const m = s.match(/^(\d+(?:\.\d+)?)\s*(pt|mm)?$/);
+  if (!m) return fallback;
+  const n = parseFloat(m[1]);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  if (m[2] === "mm") return `${n}mm`;
+  return `${n}pt`;
+}
+
+export function extractLecturePosterInfo(meta = {}) {
+  const get = (...keys) => {
+    for (const k of keys) {
+      if (meta[k] !== undefined && meta[k] !== null) return meta[k];
+      const low = k.toLowerCase();
+      for (const mk of Object.keys(meta)) {
+        if (mk.toLowerCase() === low && meta[mk] !== undefined && meta[mk] !== null) {
+          return meta[mk];
+        }
+      }
+    }
+    return undefined;
+  };
+  const str = (v, fb = "") => {
+    if (v === undefined || v === null) return fb;
+    if (Array.isArray(v)) return v.map((x) => String(x)).join(" ").trim();
+    return String(v).trim();
+  };
+  const bool = (v, fb = true) => {
+    if (v === undefined || v === null || v === "") return fb;
+    if (typeof v === "boolean") return v;
+    const s = String(v).trim().toLowerCase();
+    if (["false", "0", "no", "off", "否"].includes(s)) return false;
+    if (["true", "1", "yes", "on", "是"].includes(s)) return true;
+    return fb;
+  };
+
+  const seriesRaw = get("series", "系列", "活动系列");
+  const titleLabelRaw = get("title-label", "title_label", "主题标签");
+  const speakerLabelRaw = get("speaker-label", "speaker_label", "主讲人标签");
+  const abstractLabelRaw = get("abstract-label", "abstract_label", "摘要标签");
+
+  const info = {
+    series: seriesRaw === undefined ? "名师进中学" : str(seriesRaw, ""),
+    "title-label": titleLabelRaw === undefined ? "讲座主题：" : str(titleLabelRaw, ""),
+    title: str(get("title", "讲座主题", "主题"), ""),
+    date: str(get("date", "日期"), ""),
+    time: str(get("time", "时间"), ""),
+    venue: str(get("venue", "location", "地点"), ""),
+    "speaker-label": speakerLabelRaw === undefined ? "主讲人：" : str(speakerLabelRaw, ""),
+    speaker: str(get("speaker", "主讲人"), ""),
+    "speaker-title": str(get("speaker-title", "speaker_title", "主讲人头衔", "职称"), ""),
+    avatar: str(get("avatar", "头像"), ""),
+    "abstract-label": abstractLabelRaw === undefined ? "讲座摘要：" : str(abstractLabelRaw, ""),
+    "show-footer": bool(get("show-footer", "show_footer", "显示底部"), true),
+    "qr1-image": str(get("qr1-image", "qr1_image", "二维码1"), ""),
+    "qr1-label": get("qr1-label", "qr1_label", "二维码1标题") === undefined ? "学校官方公众号" : str(get("qr1-label", "qr1_label", "二维码1标题"), ""),
+    "qr2-image": str(get("qr2-image", "qr2_image", "二维码2"), ""),
+    "qr2-label": get("qr2-label", "qr2_label", "二维码2标题") === undefined ? "招生办公室公众号" : str(get("qr2-label", "qr2_label", "二维码2标题"), ""),
+    "contact-phone": get("contact-phone", "contact_phone", "咨询热线", "电话") === undefined ? "0755-23256666" : str(get("contact-phone", "contact_phone", "咨询热线", "电话"), ""),
+    "contact-email": get("contact-email", "contact_email", "咨询邮箱", "邮箱") === undefined ? "zsb@sztu.edu.cn" : str(get("contact-email", "contact_email", "咨询邮箱", "邮箱"), ""),
+    "contact-web": get("contact-web", "contact_web", "学校网址", "网址") === undefined ? "www.sztu.edu.cn" : str(get("contact-web", "contact_web", "学校网址", "网址"), ""),
+    "contact-address": get("contact-address", "contact_address", "学校地址", "地址") === undefined ? "广东省深圳市坪山区兰田路3002号" : str(get("contact-address", "contact_address", "学校地址", "地址"), ""),
+    "title-size": parsePosterSizePt(get("title-size", "title_size", "标题字号"), "38pt"),
+    "bio-size": parsePosterSizePt(get("bio-size", "bio_size", "简介字号"), "13.5pt"),
+    "abstract-size": parsePosterSizePt(get("abstract-size", "abstract_size", "摘要字号"), "17pt"),
+  };
+  return { info };
+}
+
+export function buildLecturePosterTypstDocument({ source, reading, hasYahei = false, attachments = [], layoutTyp }) {
+  const { meta, body } = parseFrontmatter(source);
+  const { info } = extractLecturePosterInfo(meta);
+
+  const md = new MarkdownIt("commonmark", { html: false }).enable("table").enable("strikethrough");
+  const { text: preText, placeholders } = preprocessMarkdown(body, { protectPlaceholders: true });
+  const tokens = md.parse(preText, {});
+  const ctx = {
+    attachments,
+    usedAssets: new Map(),
+    extraIssues: [],
+    docType: "lecture_poster",
+    reading,
+    inList: false,
+    standaloneImage: false,
+    cited: false,
+  };
+
+  const attByKey = new Map();
+  for (const a of attachments || []) {
+    if (a?.name) attByKey.set(uriKey(a.name), a);
+    if (a?.key) attByKey.set(String(a.key).toLowerCase(), a);
+  }
+  const resolveImage = (rawName, defaultAsset = "") => {
+    const cleaned = String(rawName || "").trim();
+    if (!cleaned) return { mode: defaultAsset ? "default" : "none", path: defaultAsset };
+    if (["none", "false", "null", "无"].includes(cleaned.toLowerCase())) {
+      return { mode: "none", path: "" };
+    }
+    const att = attByKey.get(uriKey(cleaned));
+    if (att) {
+      const ext = att.ext || cleaned.split(".").pop().toLowerCase() || "png";
+      const assetKey = `poster-${uriKey(cleaned).replace(/[^a-z0-9._-]/g, "_")}`;
+      const finalKey = assetKey.endsWith(`.${ext}`) ? assetKey : `${assetKey}.${ext}`;
+      ctx.usedAssets.set(finalKey, att);
+      return { mode: "image", path: `assets/${finalKey}` };
+    }
+    return { mode: defaultAsset ? "default" : "placeholder", path: defaultAsset };
+  };
+
+  const avatarRes = resolveImage(info.avatar, "");
+  const qr1Res = resolveImage(info["qr1-image"], "assets/poster-qr-official.svg");
+  const qr2Res = resolveImage(info["qr2-image"], "assets/poster-qr-admissions.svg");
+
+  const sections = { bio: [], abstract: [] };
+  let area = "abstract";
+  const listStack = [];
+  const pushToSection = (chunk) => {
+    if (!chunk) return;
+    if (!sections[area]) area = "abstract";
+    sections[area].push(chunk);
+  };
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.type === "heading_open" && t.tag === "h1") {
+      const htext = (tokens[i + 1]?.content || "").trim();
+      const mapped = lecturePosterSectionName(htext);
+      if (mapped === "bio" || mapped === "abstract") area = mapped;
+      i += 2;
+      continue;
+    }
+    if (t.type === "heading_open") {
+      const inlineTok = tokens[i + 1];
+      i += 2;
+      pushToSection(`*${renderInlineTokens(inlineTok?.children || [], ctx)}*`);
+      continue;
+    }
+    const handled = renderCommonBlockToken(tokens, i, ctx, pushToSection, listStack, placeholders);
+    if (handled !== null) {
+      i = handled;
+      continue;
+    }
+    if (t.type === "paragraph_open") {
+      const inlineTok = tokens[i + 1];
+      i += 2;
+      if (listStack.length) {
+        const cur = listStack[listStack.length - 1];
+        const marker = cur.kind === "ol" ? "+ " : "- ";
+        ctx.inList = true;
+        try {
+          pushToSection(`${cur.indent}${marker}${renderInlineTokens(inlineTok?.children || [], ctx)}`);
+        } finally {
+          ctx.inList = false;
+        }
+      } else {
+        pushToSection(renderInlineTokens(inlineTok?.children || [], ctx));
+      }
+    }
+  }
+
+  const infoTyp = `(\n` +
+    `  series: ${typstStr(info.series)},\n` +
+    `  title-label: ${typstStr(info["title-label"])},\n` +
+    `  title: ${typstStr(info.title)},\n` +
+    `  date: ${typstStr(info.date)},\n` +
+    `  time: ${typstStr(info.time)},\n` +
+    `  venue: ${typstStr(info.venue)},\n` +
+    `  speaker-label: ${typstStr(info["speaker-label"])},\n` +
+    `  speaker: ${typstStr(info.speaker)},\n` +
+    `  speaker-title: ${typstStr(info["speaker-title"])},\n` +
+    `  avatar-mode: ${typstStr(avatarRes.mode)},\n` +
+    `  avatar-path: ${typstStr(avatarRes.path)},\n` +
+    `  abstract-label: ${typstStr(info["abstract-label"])},\n` +
+    `  show-footer: ${info["show-footer"] ? "true" : "false"},\n` +
+    `  qr1-path: ${typstStr(qr1Res.path)},\n` +
+    `  qr1-label: ${typstStr(info["qr1-label"])},\n` +
+    `  qr2-path: ${typstStr(qr2Res.path)},\n` +
+    `  qr2-label: ${typstStr(info["qr2-label"])},\n` +
+    `  contact-phone: ${typstStr(info["contact-phone"])},\n` +
+    `  contact-email: ${typstStr(info["contact-email"])},\n` +
+    `  contact-web: ${typstStr(info["contact-web"])},\n` +
+    `  contact-address: ${typstStr(info["contact-address"])},\n` +
+    `  title-size: ${info["title-size"]},\n` +
+    `  bio-size: ${info["bio-size"]},\n` +
+    `  abstract-size: ${info["abstract-size"]},\n` +
+    `)`;
+
+  const preamble = [
+    `#let poster-reading = ${reading ? "true" : "false"}`,
+    `#let poster-has-yahei = ${!reading && hasYahei ? "true" : "false"}`,
+    `#let poster-info = ${infoTyp}`,
+    "",
+  ].join("\n");
+
+  const mainTyp = [
+    preamble,
+    layoutTyp,
+    `#poster-page(\n  bio-body: [\n${sections.bio.join("\n\n")}\n  ],\n  abstract-body: [\n${sections.abstract.join("\n\n")}\n  ],\n)\n`,
+  ].join("\n");
+
+  return {
+    mainTyp,
+    usedAssets: ctx.usedAssets,
+    bibAtt: null,
     extraIssues: ctx.extraIssues,
   };
 }

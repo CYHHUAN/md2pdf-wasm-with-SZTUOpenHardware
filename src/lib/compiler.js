@@ -5,6 +5,7 @@ import {
   buildDefenseTypstDocument,
   buildGradeTypstDocument,
   buildGuidanceTypstDocument,
+  buildLecturePosterTypstDocument,
   buildMidtermTypstDocument,
   buildPracticeReportTypstDocument,
   buildProposalTypstDocument,
@@ -26,7 +27,17 @@ let typstBundlePromise = null;
 let wasmModulePromise = null;
 let schoolTitlePdfPromise = null;
 let schoolEmblemSvgPromise = null;
+let posterSvgBytesPromise = null;
 let baseOpenFontsPromise = null;
+
+const POSTER_SVG_FILES = [
+  "poster-bg.svg",
+  "sztu-logo-white.svg",
+  "poster-series-mingshi.svg",
+  "poster-avatar-placeholder.svg",
+  "poster-qr-official.svg",
+  "poster-qr-admissions.svg",
+];
 let readingFontsPromise = null;
 let rulesPromise = null;
 let lastVersionManifest = null;
@@ -105,6 +116,8 @@ export async function loadRulesAndExample() {
         defenseRes,
         gradeRes,
         practiceReportRes,
+        lecturePosterRes,
+        ...posterSvgResults
       ] = await Promise.all([
         fetchFreshText("rules.json", "rules.json", manifest),
         fetchFreshText("examples/thesis.md", "示例论文", manifest),
@@ -117,11 +130,21 @@ export async function loadRulesAndExample() {
         fetchFreshText("examples/defense.md", "答辩记录表示例", manifest),
         fetchFreshText("examples/grade.md", "成绩考核表示例", manifest),
         fetchFreshText("examples/practice_report.md", "实践课程报告示例", manifest),
+        fetchFreshText("examples/lecture_poster.md", "讲座海报示例", manifest),
+        ...POSTER_SVG_FILES.map((fn) => fetchFreshText(fn, fn, manifest)),
       ]);
+      const posterAssets = {};
+      POSTER_SVG_FILES.forEach((fn, idx) => {
+        const svgText = posterSvgResults[idx]?.text || "";
+        posterAssets[fn] = svgText
+          ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`
+          : "";
+      });
       const thesisEx = exampleRes.text;
       return {
         rulesJson: JSON.parse(rulesRes.text),
         example: thesisEx,
+        posterAssets,
         examples: {
           thesis: thesisEx,
           taskbook: taskbookRes.text,
@@ -133,6 +156,7 @@ export async function loadRulesAndExample() {
           defense: defenseRes.text,
           grade: gradeRes.text,
           practice_report: practiceReportRes.text,
+          lecture_poster: lecturePosterRes.text,
         },
       };
     })();
@@ -151,6 +175,7 @@ const LAYOUT_ASSET_FILES = {
   defense: "defense_layout.typ",
   grade: "grade_layout.typ",
   practice_report: "practice_report_layout.typ",
+  lecture_poster: "poster_layout.typ",
 };
 
 async function getLayoutAsset(docType) {
@@ -181,6 +206,23 @@ async function getSchoolEmblemSvg() {
     schoolEmblemSvgPromise = fetchBytes("./assets/sztu-emblem.svg");
   }
   return schoolEmblemSvgPromise;
+}
+
+async function getPosterSvgBytes() {
+  if (!posterSvgBytesPromise) {
+    posterSvgBytesPromise = (async () => {
+      const manifest = await fetchAssetVersions();
+      const entries = await Promise.all(
+        POSTER_SVG_FILES.map(async (fn) => {
+          const ver = manifest?.assets?.[fn] || "";
+          const bytes = await fetchBytes(withVersion(`./assets/${fn}`, ver));
+          return [fn, bytes];
+        })
+      );
+      return entries;
+    })();
+  }
+  return posterSvgBytesPromise;
 }
 
 async function getBaseOpenFonts() {
@@ -263,7 +305,16 @@ export async function loadLocalSystemFonts() {
   if (!supportsLocalFontsApi()) {
     throw new Error("当前浏览器不支持直接读取电脑字体，请改用「导入字体文件」或切换「快速预览字体」。");
   }
-  const wanted = new Set([...SCHOOL_FONT_FAMILIES, "STZhongsong", "Calibri", "STXingkai", "FZXiaoBiaoSong-B05S", "方正小标宋简体"]);
+  const wanted = new Set([
+    ...SCHOOL_FONT_FAMILIES,
+    "STZhongsong",
+    "Calibri",
+    "STXingkai",
+    "FZXiaoBiaoSong-B05S",
+    "方正小标宋简体",
+    "Microsoft YaHei",
+    "Microsoft YaHei UI",
+  ]);
   const localFonts = await window.queryLocalFonts();
   const foundFamilies = new Set();
   const buffers = [];
@@ -281,6 +332,7 @@ export async function loadLocalSystemFonts() {
     hasCalibri: foundFamilies.has("Calibri"),
     hasXingkai: foundFamilies.has("STXingkai"),
     hasFzxbs: foundFamilies.has("FZXiaoBiaoSong-B05S") || foundFamilies.has("方正小标宋简体"),
+    hasYahei: foundFamilies.has("Microsoft YaHei") || foundFamilies.has("Microsoft YaHei UI"),
     buffers,
   };
 }
@@ -292,6 +344,7 @@ export async function loadManualFontFiles(fileList) {
   let hasCalibri = false;
   let hasXingkai = false;
   let hasFzxbs = false;
+  let hasYahei = false;
   for (const f of fileList) {
     if (!/\.(ttf|otf|ttc)$/i.test(f.name)) {
       throw new Error("仅支持 .ttf / .otf / .ttc 字体文件：" + f.name);
@@ -309,10 +362,13 @@ export async function loadManualFontFiles(fileList) {
     if (/fzxbs|xiaobiaosong/i.test(f.name) || bufferContainsFamily(bytes, "FZXiaoBiaoSong-B05S")) {
       hasFzxbs = true;
     }
+    if (/msyh|yahei/i.test(f.name) || bufferContainsFamily(bytes, "Microsoft YaHei")) {
+      hasYahei = true;
+    }
     buffers.push(bytes);
     names.push(f.name);
   }
-  return { names, buffers, hasZhongsong, hasCalibri, hasXingkai, hasFzxbs };
+  return { names, buffers, hasZhongsong, hasCalibri, hasXingkai, hasFzxbs, hasYahei };
 }
 
 function formatDiag(d) {
@@ -422,6 +478,19 @@ const DOC_BUILD_META = {
     reviewRule: "PRP-COVER",
     reviewMsg: "已按深圳技术大学实践课程报告模板生成封面、目录、正文与指导教师批阅意见末页；提交前请核对封面课程信息与正文图表编号。",
   },
+  lecture_poster: {
+    label: "深圳技术大学讲座海报模板",
+    profile: "深圳技术大学 · 讲座海报模板（A3 单页）",
+    rulesKey: "lecture_poster_rules",
+    needsPosterAssets: true,
+    pageSize: "a3",
+    minPages: 1,
+    maxPages: 1,
+    minPageErr: "讲座海报 PDF 页数异常。",
+    maxPageErr: "海报内容已超出单页 A3 容量，请精简「主讲人简介」或「讲座摘要」，或在文首适当调小 bio-size / abstract-size 后重新导出。",
+    reviewRule: "PST-HEAD",
+    reviewMsg: "已生成单页纵向 A3（297mm × 420mm）全矢量讲座海报 PDF；印制或发布前请核对讲座时间地点、主讲人头像及底部二维码。",
+  },
 };
 
 export async function buildPdf({
@@ -434,6 +503,7 @@ export async function buildPdf({
   hasCalibri = false,
   hasXingkai = false,
   hasFzxbs = false,
+  hasYahei = false,
   onEvent,
 }) {
   const started = performance.now();
@@ -526,6 +596,14 @@ export async function buildPdf({
         attachments,
         layoutTyp,
       }),
+    lecture_poster: () =>
+      buildLecturePosterTypstDocument({
+        source: fixed,
+        reading,
+        hasYahei: !reading && hasYahei,
+        attachments,
+        layoutTyp,
+      }),
   };
 
   const compiledDoc = builders[docType]();
@@ -545,6 +623,12 @@ export async function buildPdf({
   if (buildMeta.needsEmblem) {
     const emblemBytes = await getSchoolEmblemSvg();
     compiler.mapShadow("/assets/sztu-emblem.svg", emblemBytes);
+  }
+  if (buildMeta.needsPosterAssets) {
+    const posterEntries = await getPosterSvgBytes();
+    for (const [fn, bytes] of posterEntries) {
+      compiler.mapShadow(`/assets/${fn}`, bytes);
+    }
   }
   for (const [assetKey, att] of usedAssets.entries()) {
     compiler.mapShadow(`/assets/${assetKey}`, att.bytes);
@@ -568,7 +652,7 @@ export async function buildPdf({
     throw new Error("排版存在格式警告，暂未生成 PDF：" + diags.join("; "));
   }
 
-  emit("6/6", "校验 A4 页面尺寸并整理检查报告");
+  emit("6/6", buildMeta.pageSize === "a3" ? "校验 A3 页面尺寸并整理检查报告" : "校验 A4 页面尺寸并整理检查报告");
   let finalBytes = compiled.result;
   let frontCount = 0;
 
@@ -592,10 +676,13 @@ export async function buildPdf({
   if (buildMeta.maxPages && pageCount > buildMeta.maxPages) {
     throw new Error(`${buildMeta.maxPageErr}（当前排布为 ${pageCount} 页）`);
   }
+  const expectedW = buildMeta.pageSize === "a3" ? 841.89 : 595.28;
+  const expectedH = buildMeta.pageSize === "a3" ? 1190.55 : 841.89;
+  const expectedLabel = buildMeta.pageSize === "a3" ? "纵向 A3" : "纵向 A4";
   for (let i = 0; i < pageCount; i++) {
     const { width, height } = finalDoc.getPage(i).getSize();
-    if (Math.abs(width - 595.28) > 2 || Math.abs(height - 841.89) > 2) {
-      throw new Error(`第 ${i + 1} 页不是标准纵向 A4 页面，请检查上传的封面 PDF 尺寸。`);
+    if (Math.abs(width - expectedW) > 2 || Math.abs(height - expectedH) > 2) {
+      throw new Error(`第 ${i + 1} 页不是标准${expectedLabel}页面，请检查页面配置或上传的附件。`);
     }
   }
   if (finalBytes.byteLength > 48 * 1024 * 1024) {

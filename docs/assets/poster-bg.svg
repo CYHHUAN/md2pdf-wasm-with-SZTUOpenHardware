@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1792" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="bgBase" x1="15%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#2018a8"/>
+      <stop offset="28%" stop-color="#2a16a6"/>
+      <stop offset="60%" stop-color="#140c88"/>
+      <stop offset="85%" stop-color="#050463"/>
+      <stop offset="100%" stop-color="#010054"/>
+    </linearGradient>
+
+    <linearGradient id="topCurveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2e60eb" stop-opacity="0.96"/>
+      <stop offset="55%" stop-color="#2442d4" stop-opacity="0.80"/>
+      <stop offset="100%" stop-color="#1c27b8" stop-opacity="0.52"/>
+    </linearGradient>
+
+    <radialGradient id="glowLeftMid" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#5ccbff" stop-opacity="0.90"/>
+      <stop offset="26%" stop-color="#3399e6" stop-opacity="0.64"/>
+      <stop offset="60%" stop-color="#4354dc" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#26139c" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowLeftViolet" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7c47f7" stop-opacity="0.62"/>
+      <stop offset="45%" stop-color="#4d26c8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#1e0d94" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowTopRightOrb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2eb8ff" stop-opacity="0.72"/>
+      <stop offset="35%" stop-color="#2268dc" stop-opacity="0.40"/>
+      <stop offset="70%" stop-color="#2429b5" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#181092" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowRightEdgeCyan" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#52e5ff" stop-opacity="0.78"/>
+      <stop offset="40%" stop-color="#287ad6" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#130b84" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowRightMid" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#42b6f5" stop-opacity="0.74"/>
+      <stop offset="36%" stop-color="#2863ca" stop-opacity="0.40"/>
+      <stop offset="70%" stop-color="#19249e" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0b0870" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowCenterSoft" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#5e52f0" stop-opacity="0.48"/>
+      <stop offset="48%" stop-color="#3126bc" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#100a7e" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowTitleBand" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6f4cf0" stop-opacity="0.52"/>
+      <stop offset="52%" stop-color="#3828c2" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#1a1296" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1280" height="1792" fill="url(#bgBase)"/>
+
+  <ellipse cx="440" cy="395" rx="580" ry="360" fill="url(#glowTitleBand)"/>
+  <ellipse cx="145" cy="635" rx="400" ry="320" fill="url(#glowLeftMid)"/>
+  <ellipse cx="225" cy="875" rx="450" ry="400" fill="url(#glowLeftViolet)"/>
+  <ellipse cx="1010" cy="455" rx="300" ry="260" fill="url(#glowTopRightOrb)"/>
+  <ellipse cx="1270" cy="575" rx="280" ry="250" fill="url(#glowRightEdgeCyan)"/>
+  <ellipse cx="1145" cy="895" rx="410" ry="350" fill="url(#glowRightMid)"/>
+  <ellipse cx="635" cy="1120" rx="600" ry="460" fill="url(#glowCenterSoft)"/>
+  <ellipse cx="320" cy="1460" rx="440" ry="350" fill="url(#glowLeftViolet)" opacity="0.50"/>
+  <ellipse cx="860" cy="1490" rx="480" ry="330" fill="url(#glowCenterSoft)" opacity="0.38"/>
+  <ellipse cx="780" cy="210" rx="490" ry="195" fill="url(#glowTopRightOrb)" opacity="0.30"/>
+
+  <!-- Top-left curved blue backdrop behind SZTU white logo -->
+  <path d="M0,0 L585,0 C575,112 496,216 355,240 C220,262 100,232 0,226 Z" fill="url(#topCurveGrad)"/>
+  <path d="M0,0 L505,0 C490,88 422,164 306,182 C192,198 88,180 0,174 Z" fill="#326bf2" opacity="0.26"/>
+</svg>

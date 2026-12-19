@@ -5,11 +5,12 @@ import ThesisWorkbench from "./components/ThesisWorkbench.jsx";
 import BackgroundPattern from "./components/BackgroundPattern.jsx";
 import ThemeSwitch from "./components/ThemeSwitch.jsx";
 import BrandCubeIcon from "./components/BrandCubeIcon.jsx";
-import { REPORT_DOC_ORDER } from "./lib/docConfig.js";
+import { POSTER_DOC_ORDER, REPORT_DOC_ORDER } from "./lib/docConfig.js";
 
 const NAV_ITEMS = [
   { id: "thesis", label: "本科毕业论文" },
   { id: "report", label: "项目报告" },
+  { id: "poster", label: "海报" },
 ];
 
 const THEME_STORAGE_KEY = "sztu-theme-mode";
@@ -62,7 +63,7 @@ const App = () => {
         <main>
           {activeModule === "thesis" ? (
             <ThesisWorkbench key="thesis" darkMode={darkMode} />
-          ) : (
+          ) : activeModule === "report" ? (
             <ThesisWorkbench
               key="report"
               darkMode={darkMode}
@@ -71,6 +72,16 @@ const App = () => {
               storageKey="project-report-sztu-pages-v1"
               legacyKeys={[]}
               headingTitle="项目报告编辑室"
+            />
+          ) : (
+            <ThesisWorkbench
+              key="poster"
+              darkMode={darkMode}
+              docOrder={POSTER_DOC_ORDER}
+              defaultDocType="lecture_poster"
+              storageKey="poster-sztu-pages-v1"
+              legacyKeys={[]}
+              headingTitle="海报编辑室"
             />
           )}
         </main>

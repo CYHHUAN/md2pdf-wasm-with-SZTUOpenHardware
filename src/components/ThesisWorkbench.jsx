@@ -105,6 +105,13 @@ const RULE_LABELS = {
   "PRP-PAGE": "页眉页脚",
   "PRP-EVAL": "批阅与成绩末页",
   "PRP-CHECK": "结构检查",
+  "PST-HEAD": "海报信息",
+  "PST-SERIES": "系列艺术字",
+  "PST-AVATAR": "主讲人头像",
+  "PST-BODY": "双栏正文",
+  "PST-FOOTER": "二维码与联系区",
+  "PST-PAGE": "A3 单页规格",
+  "PST-CHECK": "结构检查",
 };
 
 function formatFileSize(bytes) {
@@ -175,6 +182,7 @@ const ThesisWorkbench = ({
     hasCalibri: false,
     hasXingkai: false,
     hasFzxbs: false,
+    hasYahei: false,
   });
 
   const draftsRef = useRef(createInitialDrafts(docOrder));
@@ -191,11 +199,13 @@ const ThesisWorkbench = ({
   const confirmResolverRef = useRef(null);
   const selectedFigKeyRef = useRef(selectedFigKey);
   const previewClickAttachedDocRef = useRef(null);
+  const posterAssetsRef = useRef(null);
   darkModeRef.current = darkMode;
   sourceRef.current = source;
   docTypeRef.current = docType;
   filesMapRef.current = filesMap;
   selectedFigKeyRef.current = selectedFigKey;
+  posterAssetsRef.current = initData?.posterAssets || null;
 
   const textareaRef = useRef(null);
   const iframeRef = useRef(null);
@@ -242,10 +252,23 @@ const ThesisWorkbench = ({
   );
 
   const updateLivePreview = useCallback(
-    (seq, textToRender, activeType, activeFiles, isDark = darkModeRef.current) => {
+    (seq, textToRender, activeType, activeFiles, isDark = darkModeRef.current, extraAssets = posterAssetsRef.current) => {
       try {
-        const r = renderPreview(textToRender, activeType, activeFiles);
+        const r = renderPreview(textToRender, activeType, activeFiles, extraAssets);
         if (seq !== liveSeqRef.current) return;
+        if (r.isPosterCanvas) {
+          scrollYRef.current = iframeRef.current?.contentWindow?.scrollY || 0;
+          const canvasBg = isDark ? "#141518" : "#f4f6fb";
+          const htmlDoc =
+            '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'self\' \'unsafe-inline\'; font-src \'self\' data:; img-src data:; base-uri \'none\'; form-action \'none\'">' +
+            `<style>html,body{margin:0;padding:12px;background:${canvasBg};min-height:100%;box-sizing:border-box}</style></head><body>` +
+            r.html +
+            "</body></html>";
+          setPreviewDoc(htmlDoc);
+          setPreviewState("已同步");
+          return;
+        }
         const body = r.html.replace(/<img\b[^>]*\bsrc="cid:paperasset-(\d+)"[^>]*>/g, (_, idx) => {
           const ref = r.images[Number(idx)];
           const item = activeFiles.get(uriKey(ref));
@@ -305,6 +328,7 @@ const ThesisWorkbench = ({
       try {
         const data = await loadRulesAndExample();
         if (cancelled) return;
+        posterAssetsRef.current = data.posterAssets || null;
         setInitData(data);
         for (const k of docOrder) {
           draftsRef.current[k].source = data.examples?.[k] ?? (k === "thesis" ? data.example : "");
@@ -954,6 +978,7 @@ const ThesisWorkbench = ({
       hasCalibri: Boolean(res.hasCalibri),
       hasXingkai: Boolean(res.hasXingkai),
       hasFzxbs: Boolean(res.hasFzxbs),
+      hasYahei: Boolean(res.hasYahei),
     });
     if (res.missingFamilies.length) {
       setStatus({ text: `已读取 ${res.foundFamilies.join("、")}；缺少：${res.missingFamilies.join("、")}`, error: true });
@@ -972,6 +997,7 @@ const ThesisWorkbench = ({
         hasCalibri: Boolean(res.hasCalibri),
         hasXingkai: Boolean(res.hasXingkai),
         hasFzxbs: Boolean(res.hasFzxbs),
+        hasYahei: Boolean(res.hasYahei),
       });
       setStatus({ text: `已导入字体文件：${res.names.join("、")}`, error: false });
     }
@@ -1006,6 +1032,7 @@ const ThesisWorkbench = ({
         hasCalibri: schoolFontState.hasCalibri,
         hasXingkai: schoolFontState.hasXingkai,
         hasFzxbs: schoolFontState.hasFzxbs,
+        hasYahei: schoolFontState.hasYahei,
         onEvent: (msg) => {
           if (v !== revRef.current) return;
           logAcc += msg + "\n";
@@ -1652,7 +1679,9 @@ const ThesisWorkbench = ({
                   ? `可添加 PNG、JPG、WebP、SVG 图片、一份参考文献文件（.bib）和一份可选的 A4 前置 PDF（默认由模板自动生成深圳技术大学封面与诚信声明；上传前置 PDF 时将直接替代）。按文件名自动对应文中插入的图片，最多 ${MAX_ATTACHMENTS} 个，单件 12 MB，总计 22 MB。`
                   : docType === "practice_report"
                     ? `实践课程报告模式支持添加文内引用的 PNG、JPG、WebP、SVG 图片以及可选的参考文献文件（.bib），按文件名自动匹配，最多 ${MAX_ATTACHMENTS} 个，单件 12 MB，总计 22 MB。`
-                    : `${cfg.label}模式支持添加文内引用的 PNG、JPG、WebP、SVG 图片，按文件名自动匹配，最多 ${MAX_ATTACHMENTS} 个，单件 12 MB，总计 22 MB。`}
+                    : docType === "lecture_poster"
+                      ? `讲座海报模式支持添加主讲人头像照片及自定义二维码图片（PNG、JPG、WebP、SVG），按文首填写的文件名自动匹配，头像会自动居中裁切为正圆形。最多 ${MAX_ATTACHMENTS} 个，单件 12 MB，总计 22 MB。`
+                      : `${cfg.label}模式支持添加文内引用的 PNG、JPG、WebP、SVG 图片，按文件名自动匹配，最多 ${MAX_ATTACHMENTS} 个，单件 12 MB，总计 22 MB。`}
               </p>
               {[...filesMap.entries()].map(([k, f]) => (
                 <div className="entry" key={k}>
